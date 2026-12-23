@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Financial Intelligence System</title>
+    <meta name="description" content="Enterprise AI platform for financial research, business financial health analytics, ratio computation, statement validation, and automated reporting.">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<script>
+    window.USER_DATA = {
+        name: "{{ user.name if user else '' }}",
+        email: "{{ user.email if user else '' }}",
+        provider: "{{ user.provider if user and user.provider else '' }}"
+    };
+</script>
+
+{% raw %}
+<body class="bg-slate-50 text-slate-900 min-h-screen flex" id="app">
+
+    <!-- Mobile Sidebar Overlay -->
+    <div v-if="mobileMenuOpen" class="fixed inset-0 bg-slate-900/50 z-30 lg:hidden" @click="mobileMenuOpen = false"></div>
+
+    <!-- Change Password Modal -->
+    <div v-if="showChangePassword" class="fixed inset-0 bg-slate-900/60 flex items-center justify-center z-50 p-4" @click.self="closePasswordModal">
+        <div class="fis-card w-full max-w-md p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-base font-semibold text-slate-900">Change Password</h3>
+                <button @click="closePasswordModal" class="text-slate-400 hover:text-slate-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div v-if="passwordError" class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs">{{ passwordError }}</div>
+            <div v-if="passwordSuccess" class="mb-4 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-700 text-xs">{{ passwordSuccess }}</div>
+            <form @submit.prevent="changePassword" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Current Password</label>
+                    <input type="password" v-model="passwordForm.currentPassword" required class="fis-input w-full px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">New Password</label>
+                    <input type="password" v-model="passwordForm.newPassword" required minlength="6" class="fis-input w-full px-3 py-2 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1">Confirm New Password</label>
+                    <input type="password" v-model="passwordForm.confirmPassword" required minlength="6" class="fis-input w-full px-3 py-2 text-sm">
+                </div>
+                <div class="flex gap-3 pt-2">
+                    <button type="button" @click="closePasswordModal" class="fis-btn-secondary flex-1 px-4 py-2 text-sm">Cancel</button>
+                    <button type="submit" :disabled="passwordLoading" class="fis-btn-primary flex-1 px-4 py-2 text-sm">{{ passwordLoading ? 'Saving...' : 'Save Changes' }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Custom Data Modal -->
+    <div v-if="showCustomDataModal" class="fixed inset-0 bg-slate-900/60 flex items-center justify-center z-50 p-4" @click.self="showCustomDataModal = false">
+        <div class="fis-card w-full max-w-2xl p-6 shadow-xl">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h3 class="text-base font-semibold text-slate-900">Import Custom Financial Statements (JSON)</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Submit one or more fiscal periods for automated accounting validation and ratio analysis.</p>
+                </div>
+                <button @click="showCustomDataModal = false" class="text-slate-400 hover:text-slate-700">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div v-if="customDataError" class="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs">{{ customDataError }}</div>
+            <textarea v-model="customJsonText" rows="13" class="fis-input w-full p-3 font-mono text-xs leading-relaxed"></textarea>
+            <div class="flex justify-end gap-3 mt-4">
+                <button type="button" @click="showCustomDataModal = false" class="fis-btn-secondary px-4 py-2 text-sm">Cancel</button>
+                <button type="button" @click="runCustomJsonAnalysis" class="fis-btn-primary px-4 py-2 text-sm">Validate &amp; Analyze</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside :class="mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+        class="fis-sidebar fixed lg:sticky top-0 left-0 h-screen w-64 flex flex-col z-40 transition-transform duration-200 flex-shrink-0 border-r border-slate-800">
+        <!-- Brand -->
+        <div class="p-5 border-b border-white/10">
+            <div class="flex items-center gap-3">
+                <img src="/static/logo.svg" alt="FIS" class="w-9 h-9 flex-shrink-0">
+                <div class="min-w-0">
+                    <h1 class="text-sm font-semibold text-white leading-tight truncate">Financial Intelligence</h1>
+                    <p class="text-[11px] text-slate-400 truncate">System · Analytics Platform</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+            <div class="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Workspace</div>
+            <button @click="setTab('health')" class="fis-nav-item" :class="{ active: activeTab === 'health' }">
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                </svg>
+                <span>Financial Health</span>
+            </button>
+            <button @click="setTab('research')" class="fis-nav-item" :class="{ active: activeTab === 'research' }">
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                <span>Equity Research</span>
+                <span v-if="activeTasks.length" class="ml-auto px-1.5 py-0.5 text-[10px] font-semibold bg-blue-500 text-white rounded-full">{{ activeTasks.length }}</span>
+            </button>
+            <button @click="setTab('archive')" class="fis-nav-item" :class="{ active: activeTab === 'archive' }">
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"></path>
+                </svg>
+                <span>Reports Archive</span>
+                <span v-if="completedTasks.length" class="ml-auto text-[11px] text-slate-400">{{ completedTasks.length }}</span>
+            </button>
+
+            <div class="px-3 pt-5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Engine Status</div>
+            <div class="mx-2 p-3 rounded-lg bg-white/5 border border-white/10 space-y-2 text-[11px]">
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-300">Ratio Engine</span>
+                    <span class="text-emerald-300 font-medium">Ready</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-300">Validator</span>
+                    <span class="text-emerald-300 font-medium">Ready</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-300">LLM Config</span>
+                    <span :class="systemStatus.openai_env_configured ? 'text-emerald-300' : 'text-amber-300'" class="font-medium">
+                        {{ systemStatus.openai_env_configured ? 'Connected' : 'Deterministic' }}
+                    </span>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Account Footer -->
+        <div class="p-3 border-t border-white/10 relative" @click.stop="showUserMenu = !showUserMenu">
+            <button class="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-white/10 transition-colors text-left">
+                <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold flex-shrink-0">{{ userInitial }}</div>
+                <div class="min-w-0 flex-1">
+                    <div class="text-xs font-medium text-white truncate">{{ userName || 'Analyst' }}</div>
+                    <div class="text-[11px] text-slate-400 truncate">{{ userEmail }}</div>
+                </div>
+            </button>
+            <div v-if="showUserMenu" class="absolute bottom-16 left-3 right-3 bg-white border border-slate-200 rounded-lg shadow-xl py-1 z-50 text-slate-800">
+                <button v-if="!isGithubUser" @click="showChangePassword = true; showUserMenu = false" class="w-full px-3.5 py-2 text-left text-xs hover:bg-slate-50">Change Password</button>
+                <div class="border-t border-slate-100 my-1"></div>
+                <button @click="logout" class="w-full px-3.5 py-2 text-left text-xs text-red-600 hover:bg-red-50">Sign out</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex-1 flex flex-col min-w-0">
+        <!-- Top Bar -->
+        <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-4 sm:px-8 sticky top-0 z-20">
+            <div class="flex items-center gap-3 min-w-0">
+                <button @click="mobileMenuOpen = true" class="lg:hidden p-2 -ml-2 rounded-md text-slate-600 hover:bg-slate-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <div class="min-w-0">
+                    <h2 class="text-base font-semibold text-slate-900 truncate">{{ pageTitle }}</h2>
+                    <p class="text-xs text-slate-500 hidden sm:block truncate">{{ pageSubtitle }}</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span v-if="activeTab === 'health' && healthResult" class="fis-badge" :class="healthResult.is_sample ? 'fis-badge-info' : 'fis-badge-positive'">
+                    {{ healthResult.data_label }}
+                </span>
+                <span class="fis-badge fis-badge-neutral hidden sm:inline-flex">v1.0.0</span>
+            </div>
+        </header>
+
+        <!-- Page Body -->
+        <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+
+            <!-- ================= TAB 1: FINANCIAL HEALTH DASHBOARD ================= -->
+            <template v-if="activeTab === 'health'">
+                <!-- Controls Toolbar -->
+                <div class="fis-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
+                        <label for="sample-select" class="text-xs font-semibold text-slate-600 uppercase tracking-wider whitespace-nowrap">Dataset</label>
+                        <select id="sample-select" v-model="selectedSampleId" @change="loadSelectedSample" class="fis-input px-3 py-2 text-sm sm:min-w-[280px]">
+                            <option v-for="s in sampleDatasets" :key="s.id" :value="s.id">{{ s.label }}</option>
+                        </select>
+                        <button @click="openCustomDataModal" class="fis-btn-secondary px-3 py-2 text-xs whitespace-nowrap">
+                            Import Custom JSON
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none">
+                            <input type="checkbox" v-model="useAiSummary" class="rounded border-slate-300 text-blue-600">
+                            <span>AI Narrative (if configured)</span>
+                        </label>
+                        <button @click="refreshHealthAnalysis" :disabled="healthLoading" class="fis-btn-primary px-4 py-2 text-xs whitespace-nowrap">
+                            {{ healthLoading ? 'Analyzing...' : 'Run Analysis' }}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div v-if="healthError" class="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
+                    {{ healthError }}
+                </div>
+
+                <!-- Loading State -->
+                <div v-if="healthLoading && !healthResult" class="fis-card p-12 text-center text-slate-500 text-sm">
+                    Running deterministic financial validation and ratio calculations...
+                </div>
+
+                <template v-if="healthResult">
+                    <!-- Executive Health Score Banner -->
+                    <section class="fis-card p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div class="lg:col-span-3 flex items-center gap-4 border-b lg:border-b-0 lg:border-r border-slate-200 pb-5 lg:pb-0 lg:pr-6">
+                            <div class="w-20 h-20 rounded-xl bg-[#0B1F3A] text-white flex flex-col items-center justify-center flex-shrink-0">
+                                <span class="text-3xl font-bold tabular-nums leading-none">{{ healthResult.health_score.grade }}</span>
+                                <span class="text-[11px] text-blue-200 mt-1 tabular-nums">{{ healthResult.health_score.overall_score }}/100</span>
+                            </div>
+                            <div>
+                                <div class="text-xs font-medium text-slate-500 uppercase tracking-wider">Health Score</div>
+                                <div class="text-lg font-semibold text-slate-900 mt-0.5">{{ healthResult.health_score.status }}</div>
+                                <div class="text-xs text-slate-500 mt-0.5">{{ healthResult.company_name }}</div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-5 space-y-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Executive Summary</span>
+                                <span class="fis-badge" :class="healthResult.ai_mode === 'llm_assisted' ? 'fis-badge-info' : 'fis-badge-neutral'">
+                                    {{ healthResult.ai_mode === 'llm_assisted' ? 'LLM-Assisted' : 'Deterministic' }}
+                                </span>
+                            </div>
+                            <p class="text-sm text-slate-700 leading-relaxed">{{ healthResult.executive_summary }}</p>
+                        </div>
+
+                        <div class="lg:col-span-4 space-y-2.5">
+                            <div v-for="(comp, name) in healthResult.health_score.components" :key="name" class="space-y-1">
+                                <div class="flex justify-between text-xs">
+                                    <span class="capitalize text-slate-600 font-medium">{{ name.replace('_', ' ') }} <span class="text-slate-400">({{ comp.weight_pct }}%)</span></span>
+                                    <span class="font-mono font-semibold text-slate-800">{{ comp.score }}</span>
+                                </div>
+                                <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-300" :class="comp.score >= 75 ? 'bg-emerald-600' : (comp.score >= 55 ? 'bg-blue-600' : 'bg-amber-500')" :style="{ width: comp.score + '%' }"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- KPI Cards -->
+                    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
+                        <div class="fis-card fis-card-hover p-4">
+                            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Revenue ({{ healthResult.latest_period }})</div>
+                            <div class="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{{ formatCurrency(healthResult.kpis.revenue, healthResult.currency) }}</div>
+                            <div class="text-xs mt-1 font-medium tabular-nums" :class="growthClass(healthResult.kpis.revenue_growth_pct)">
+                                {{ healthResult.kpis.revenue_growth_pct !== null ? formatSignedPct(healthResult.kpis.revenue_growth_pct) + ' YoY' : 'Baseline period' }}
+                            </div>
+                        </div>
+                        <div class="fis-card fis-card-hover p-4">
+                            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Net Income</div>
+                            <div class="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{{ formatCurrency(healthResult.kpis.net_income, healthResult.currency) }}</div>
+                            <div class="text-xs mt-1 text-slate-500">After-tax earnings</div>
+                        </div>
+                        <div class="fis-card fis-card-hover p-4">
+                            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Gross Margin</div>
+                            <div class="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{{ formatPct(healthResult.kpis.gross_margin_pct) }}</div>
+                            <div class="text-xs mt-1 text-slate-500">Avg: {{ formatPct(healthResult.revenue_expense_analysis.summary.avg_gross_margin_pct) }}</div>
+                        </div>
+                        <div class="fis-card fis-card-hover p-4">
+                            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Net Margin</div>
+                            <div class="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{{ formatPct(healthResult.kpis.net_margin_pct) }}</div>
+                            <div class="text-xs mt-1 text-slate-500">Avg: {{ formatPct(healthResult.revenue_expense_analysis.summary.avg_net_margin_pct) }}</div>
+                        </div>
+                        <div class="fis-card fis-card-hover p-4">
+                            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Current Ratio</div>
+                            <div class="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{{ formatMultiple(healthResult.kpis.current_ratio) }}</div>
+                            <div class="text-xs mt-1" :class="healthResult.kpis.current_ratio >= 1.5 ? 'text-emerald-700' : 'text-amber-700'">
+                                {{ healthResult.kpis.current_ratio >= 1.5 ? 'Strong buffer' : 'Monitor liquidity' }}
+                            </div>
+                        </div>
+                        <div class="fis-card fis-card-hover p-4">
+                            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Free Cash Flow</div>
+                            <div class="text-xl font-bold text-slate-900 mt-1.5 tabular-nums">{{ formatCurrency(healthResult.kpis.free_cash_flow, healthResult.currency) }}</div>
+                            <div class="text-xs mt-1 text-slate-500">OCF minus CapEx</div>
+                        </div>
+                    </section>
+
+                    <!-- Charts Row -->
+                    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="fis-card p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-slate-900">Revenue, Expenses &amp; Net Income</h3>
+                                    <p class="text-xs text-slate-500">Period comparison in {{ healthResult.currency }}</p>
+                                </div>
+                            </div>
+                            <div class="h-64 relative">
+                                <canvas ref="revenueChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="fis-card p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="text-sm font-semibold text-slate-900">Profitability Margin Trends</h3>
+                                    <p class="text-xs text-slate-500">Gross, Operating, and Net Margin (%)</p>
+                                </div>
+                            </div>
+                            <div class="h-64 relative">
+                                <canvas ref="marginChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Financial Ratios Grid -->
+                    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                        <div class="fis-card p-5">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Liquidity Ratios</h3>
+                            <dl class="space-y-2.5 text-sm">
+                                <div class="flex justify-between"><dt class="text-slate-600">Current Ratio</dt><dd class="font-mono font-semibold">{{ formatMultiple(healthResult.latest_ratios.liquidity.current_ratio) }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-slate-600">Quick Ratio</dt><dd class="font-mono font-semibold">{{ formatMultiple(healthResult.latest_ratios.liquidity.quick_ratio) }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-slate-600">Cash Ratio</dt><dd class="font-mono font-semibold">{{ formatMultiple(healthResult.latest_ratios.liquidity.cash_ratio) }}</dd></div>
+                            </dl>
+                        </div>
+                        <div class="fis-card p-5">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Profitability Ratios</h3>
+                            <dl class="space-y-2.5 text-sm">
+                                <div class="flex justify-between"><dt class="text-slate-600">Operating Margin</dt><dd class="font-mono font-semibold">{{ formatPct(healthResult.latest_ratios.profitability.operating_margin_pct) }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-slate-600">Return on Assets</dt><dd class="font-mono font-semibold">{{ formatPct(healthResult.latest_ratios.profitability.roa_pct) }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-slate-600">Return on Equity</dt><dd class="font-mono font-semibold">{{ formatPct(healthResult.latest_ratios.profitability.roe_pct) }}</dd></div>
+                            </dl>
+                        </div>
+                        <div class="fis-card p-5">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Leverage &amp; Solvency</h3>
+                            <dl class="space-y-2.5 text-sm">
+                                <div class="flex justify-between"><dt class="text-slate-600">Debt / Equity</dt><dd class="font-mono font-semibold">{{ formatMultiple(healthResult.latest_ratios.leverage.debt_to_equity) }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-slate-600">Debt / Assets</dt><dd class="font-mono font-semibold">{{ formatMultiple(healthResult.latest_ratios.leverage.debt_to_assets) }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-slate-600">Interest Coverage</dt><dd class="font-mono font-semibold">{{ formatMultiple(healthResult.latest_ratios.leverage.interest_coverage) }}</dd></div>
+                            </dl>
+                        </div>
+                        <div class="fis-card p-5">
+                            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3">Efficiency &amp; Cash Flow</h3>
+                            <dl class="space-y-2.5 text-sm">
+                                <div class="flex justify-between"><dt class="text-slate-600">Asset Turnover</dt><dd class="font-mono font-semibold">{{ formatMultiple(healthResult.latest_ratios.efficiency.asset_turnover) }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-slate-600">OpEx / Revenue</dt><dd class="font-mono font-semibold">{{ formatPct(healthResult.latest_ratios.efficiency.opex_ratio_pct) }}</dd></div>
+                                <div class="flex justify-between"><dt class="text-slate-600">FCF Margin</dt><dd class="font-mono font-semibold">{{ formatPct(healthResult.latest_ratios.cash_flow.fcf_margin_pct) }}</dd></div>
+                            </dl>
+                        </div>
+                    </section>
+
+                    <!-- Validation & Verified Insights Row -->
+                    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- Insights -->
+                        <div class="lg:col-span-7 fis-card p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-semibold text-slate-900">Verified Financial Insights</h3>
+                                <span class="text-xs text-slate-500">Grounded in computed ratios</span>
+                            </div>
+                            <div class="space-y-3">
+                                <div v-for="(item, idx) in healthResult.insights" :key="idx" class="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70">
+                                    <div class="flex items-center justify-between gap-2 mb-1">
+                                        <span class="text-xs font-semibold text-slate-900">{{ item.title }}</span>
+                                        <span class="fis-badge" :class="insightBadgeClass(item.severity)">{{ item.category }}</span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 leading-relaxed">{{ item.detail }}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Data Validation -->
+                        <div class="lg:col-span-5 fis-card p-5 space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-sm font-semibold text-slate-900">Financial Data Validation</h3>
+                                <span class="fis-badge" :class="healthResult.validation.is_valid && healthResult.validation.warning_count === 0 ? 'fis-badge-positive' : (healthResult.validation.error_count > 0 ? 'fis-badge-negative' : 'fis-badge-warning')">
+                                    {{ healthResult.validation.quality_score }}% Quality
+                                </span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                                    <div class="text-lg font-bold text-slate-900 tabular-nums">{{ healthResult.validation.checks_passed }}/{{ healthResult.validation.checks_total }}</div>
+                                    <div class="text-[11px] text-slate-500">Checks Passed</div>
+                                </div>
+                                <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+                                    <div class="text-lg font-bold text-amber-800 tabular-nums">{{ healthResult.validation.warning_count }}</div>
+                                    <div class="text-[11px] text-amber-700">Warnings</div>
+                                </div>
+                                <div class="p-2.5 rounded-lg bg-red-50 border border-red-200">
+                                    <div class="text-lg font-bold text-red-800 tabular-nums">{{ healthResult.validation.error_count }}</div>
+                                    <div class="text-[11px] text-red-700">Errors</div>
+                                </div>
+                            </div>
+                            <div v-if="healthResult.validation.issues.length === 0" class="p-4 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs leading-relaxed">
+                                All accounting identity, period uniqueness, non-negativity, and balance consistency checks passed with no anomalies.
+                            </div>
+                            <div v-else class="space-y-2 max-h-64 overflow-y-auto">
+                                <div v-for="(issue, idx) in healthResult.validation.issues" :key="idx" class="p-3 rounded-lg border text-xs"
+                                    :class="issue.severity === 'error' ? 'bg-red-50 border-red-200 text-red-800' : (issue.severity === 'warning' ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-blue-50 border-blue-200 text-blue-800')">
+                                    <div class="font-semibold">{{ issue.period }} · {{ issue.code }}</div>
+                                    <div class="mt-0.5">{{ issue.message }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Period Breakdown Table -->
+                    <section class="fis-card overflow-hidden">
+                        <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                            <h3 class="text-sm font-semibold text-slate-900">Revenue &amp; Expense Breakdown</h3>
+                            <span class="text-xs text-slate-500">All figures in {{ healthResult.currency }}</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left">
+                                <thead class="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-5 py-3">Period</th>
+                                        <th class="px-4 py-3 text-right">Revenue</th>
+                                        <th class="px-4 py-3 text-right">COGS</th>
+                                        <th class="px-4 py-3 text-right">OpEx</th>
+                                        <th class="px-4 py-3 text-right">Gross Profit</th>
+                                        <th class="px-4 py-3 text-right">Net Income</th>
+                                        <th class="px-4 py-3 text-right">Net Margin</th>
+                                        <th class="px-5 py-3 text-right">YoY Growth</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 font-mono text-xs">
+                                    <tr v-for="row in healthResult.revenue_expense_analysis.series" :key="row.period" class="hover:bg-slate-50">
+                                        <td class="px-5 py-3 font-sans font-semibold text-slate-900">{{ row.period }}</td>
+                                        <td class="px-4 py-3 text-right">{{ formatCurrency(row.revenue, healthResult.currency) }}</td>
+                                        <td class="px-4 py-3 text-right text-slate-600">{{ formatCurrency(row.cogs, healthResult.currency) }}</td>
+                                        <td class="px-4 py-3 text-right text-slate-600">{{ formatCurrency(row.operating_expenses, healthResult.currency) }}</td>
+                                        <td class="px-4 py-3 text-right">{{ formatCurrency(row.gross_profit, healthResult.currency) }}</td>
+                                        <td class="px-4 py-3 text-right font-semibold" :class="row.net_income >= 0 ? 'text-emerald-700' : 'text-red-700'">{{ formatCurrency(row.net_income, healthResult.currency) }}</td>
+                                        <td class="px-4 py-3 text-right">{{ formatPct(row.net_margin_pct) }}</td>
+                                        <td class="px-5 py-3 text-right" :class="growthClass(row.revenue_growth_pct)">{{ row.revenue_growth_pct !== null ? formatSignedPct(row.revenue_growth_pct) : '—' }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </template>
+            </template>
+
+            <!-- ================= TAB 2: EQUITY RESEARCH PIPELINE ================= -->
+            <template v-if="activeTab === 'research'">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Generator Form -->
+                    <section class="lg:col-span-5 fis-card p-6 space-y-5">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-900">Generate Equity Research Report</h3>
+                            <p class="text-xs text-slate-500 mt-1">Run the multi-agent pipeline to fetch market data, compute forecasts, and compile HTML/PDF reports.</p>
+                        </div>
+
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1.5">Ticker Symbol</label>
+                                <input type="text" ref="tickerInput" v-model="form.ticker" @input="form.ticker = form.ticker.toUpperCase()"
+                                    placeholder="e.g. AAPL, NVDA, MSFT" class="fis-input w-full px-3.5 py-2.5 text-sm font-mono font-semibold tracking-wide">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1.5">Company Name</label>
+                                <input type="text" v-model="form.company_name" placeholder="e.g. Apple Inc."
+                                    class="fis-input w-full px-3.5 py-2.5 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-1.5">Comparable Peers <span class="text-slate-400 font-normal">(optional, space separated)</span></label>
+                                <input type="text" v-model="form.peers_str" @input="form.peers_str = form.peers_str.toUpperCase()"
+                                    placeholder="e.g. MSFT GOOGL" class="fis-input w-full px-3.5 py-2 text-xs font-mono">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-2">Report Components</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" @click="form.generate_text = !form.generate_text"
+                                        class="py-2 px-3 rounded-lg text-xs font-medium border transition-colors"
+                                        :class="form.generate_text ? 'bg-blue-50 text-blue-800 border-blue-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'">
+                                        AI Narrative
+                                    </button>
+                                    <button type="button" @click="form.generate_pdf = !form.generate_pdf"
+                                        class="py-2 px-3 rounded-lg text-xs font-medium border transition-colors"
+                                        :class="form.generate_pdf ? 'bg-blue-50 text-blue-800 border-blue-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'">
+                                        PDF Export
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-medium text-slate-700 mb-2">Enhanced Analysis Modules</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" @click="form.enable_sensitivity_analysis = !form.enable_sensitivity_analysis"
+                                        class="py-2 px-3 rounded-lg text-xs font-medium border transition-colors"
+                                        :class="form.enable_sensitivity_analysis ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'">
+                                        Sensitivity
+                                    </button>
+                                    <button type="button" @click="form.enable_catalyst_analysis = !form.enable_catalyst_analysis"
+                                        class="py-2 px-3 rounded-lg text-xs font-medium border transition-colors"
+                                        :class="form.enable_catalyst_analysis ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'">
+                                        Catalysts
+                                    </button>
+                                    <button type="button" @click="form.enable_enhanced_news = !form.enable_enhanced_news"
+                                        class="py-2 px-3 rounded-lg text-xs font-medium border transition-colors"
+                                        :class="form.enable_enhanced_news ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'">
+                                        News Analysis
+                                    </button>
+                                    <button type="button" @click="form.enable_enhanced_charts = !form.enable_enhanced_charts"
+                                        class="py-2 px-3 rounded-lg text-xs font-medium border transition-colors"
+                                        :class="form.enable_enhanced_charts ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'">
+                                        Enhanced Charts
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div v-if="!systemStatus.openai_env_configured || !systemStatus.fmp_env_configured" class="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+                                Live report generation requires FMP and OpenAI API keys in <code class="font-mono">finrobot_equity/core/config/config.ini</code> or environment variables.
+                            </div>
+
+                            <button @click="startAnalysis" :disabled="status === 'running' || !isValid" class="fis-btn-primary w-full py-2.5 text-sm">
+                                Generate Research Report
+                            </button>
+                        </div>
+                    </section>
+
+                    <!-- Queue & Status -->
+                    <section class="lg:col-span-7 space-y-4">
+                        <div class="fis-card p-6" v-if="activeTasks.length === 0">
+                            <div class="text-sm font-semibold text-slate-900 mb-1">Research Pipeline Ready</div>
+                            <p class="text-xs text-slate-500 leading-relaxed mb-4">
+                                Enter a stock ticker and company name to start an automated research workflow. Progress logs stream in real time, and finished HTML/PDF reports appear in your archive.
+                            </p>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                                    <div class="font-semibold text-slate-800">1. Data Acquisition</div>
+                                    <div class="text-slate-500 mt-1">Statements, ratios, market multiples, peer data.</div>
+                                </div>
+                                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                                    <div class="font-semibold text-slate-800">2. Agent Synthesis</div>
+                                    <div class="text-slate-500 mt-1">Thesis, valuation, risk, and competitor sections.</div>
+                                </div>
+                                <div class="p-3 rounded-lg bg-slate-50 border border-slate-200">
+                                    <div class="font-semibold text-slate-800">3. Report Export</div>
+                                    <div class="text-slate-500 mt-1">Standalone HTML and publication-ready PDF.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div v-for="task in activeTasks" :key="task.id" class="fis-card p-5 space-y-3">
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono font-bold text-slate-900">{{ task.ticker }}</span>
+                                        <span class="fis-badge fis-badge-info">Running</span>
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">{{ task.company }}</p>
+                                </div>
+                                <span class="font-mono text-sm font-semibold text-blue-700">{{ task.progress }}%</span>
+                            </div>
+                            <div class="h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-blue-600 transition-all duration-300" :style="{ width: task.progress + '%' }"></div>
+                            </div>
+                            <div class="flex items-center justify-between text-xs text-slate-500">
+                                <span>{{ task.stage }}</span>
+                                <button @click="task.showLogs = !task.showLogs" class="text-blue-700 font-medium hover:underline">
+                                    {{ task.showLogs ? 'Hide Logs' : 'View Logs' }}
+                                </button>
+                            </div>
+                            <div v-if="task.showLogs" class="p-3 bg-slate-900 text-slate-200 rounded-lg font-mono text-[11px] max-h-48 overflow-y-auto space-y-1">
+                                <div v-for="(log, idx) in task.logs" :key="idx">{{ log }}</div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </template>
+
+            <!-- ================= TAB 3: REPORTS ARCHIVE ================= -->
+            <template v-if="activeTab === 'archive'">
+                <div class="fis-card p-8 text-center" v-if="completedTasks.length === 0">
+                    <div class="text-sm font-semibold text-slate-900">No generated reports yet</div>
+                    <p class="text-xs text-slate-500 mt-1 mb-4">Run an equity research job from the Equity Research tab to populate your archive.</p>
+                    <button @click="setTab('research')" class="fis-btn-primary px-4 py-2 text-xs">Open Equity Research</button>
+                </div>
+
+                <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div v-for="task in completedTasks" :key="task.id" class="fis-card p-5 space-y-4">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono font-bold text-slate-900">{{ task.ticker }}</span>
+                                    <span class="fis-badge" :class="task.status === 'failed' ? 'fis-badge-negative' : 'fis-badge-positive'">
+                                        {{ task.status }}
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500 mt-1 truncate">{{ task.company || task.company_name }}</p>
+                            </div>
+                            <button @click="deleteTask(task)" class="text-slate-400 hover:text-red-600 p-1" title="Delete report">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <a v-if="task.result && task.result.html && task.result.html.length" :href="'/output/' + task.ticker + '/report/' + task.result.html[0]" target="_blank" class="fis-btn-secondary px-3 py-1.5 text-xs">Open HTML</a>
+                            <a v-if="task.result && task.result.pdf && task.result.pdf.length" :href="'/output/' + task.ticker + '/report/' + task.result.pdf[0]" target="_blank" class="fis-btn-secondary px-3 py-1.5 text-xs">Open PDF</a>
+                            <button @click="viewTaskLog(task)" class="fis-btn-secondary px-3 py-1.5 text-xs">{{ task.showLogs ? 'Hide Log' : 'View Log' }}</button>
+                        </div>
+
+                        <div v-if="task.showLogs" class="p-3 bg-slate-900 text-slate-200 rounded-lg font-mono text-[10px] max-h-40 overflow-y-auto space-y-1">
+                            <div v-for="(log, idx) in task.logs" :key="idx">{{ log }}</div>
+                            <div v-if="!task.logs || task.logs.length === 0" class="text-slate-400">No logs available.</div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="border-t border-slate-200 bg-white px-4 sm:px-8 py-4 text-xs text-slate-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span>Financial Intelligence System · Maintained by Suraj Prajapati</span>
+            <span>Built on FinRobot (Apache 2.0) · Informational analysis only, not financial advice.</span>
+        </footer>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    activeTab: 'health',
+                    mobileMenuOpen: false,
+                    userName: window.USER_DATA?.name || '',
+                    userEmail: window.USER_DATA?.email || '',
+                    userProvider: window.USER_DATA?.provider || '',
+                    showUserMenu: false,
+                    showChangePassword: false,
+                    passwordForm: { currentPassword: '', newPassword: '', confirmPassword: '' },
+                    passwordError: '',
+                    passwordSuccess: '',
+                    passwordLoading: false,
+                    systemStatus: { openai_env_configured: false, fmp_env_configured: false },
+                    // Financial Health State
+                    sampleDatasets: [],
+                    selectedSampleId: 'enterprise_saas',
+                    healthResult: null,
+                    healthLoading: false,
+                    healthError: '',
+                    useAiSummary: false,
+                    showCustomDataModal: false,
+                    customJsonText: '',
+                    customDataError: '',
+                    activeCustomPayload: null,
+                    revenueChartInstance: null,
+                    marginChartInstance: null,
+                    // Equity Research State
+                    status: 'idle',
+                    form: {
+                        ticker: '',
+                        company_name: '',
+                        peers_str: '',
+                        years_limit: 5,
+                        revenue_growth_2025: 0.05,
+                        revenue_growth_2026: 0.06,
+                        revenue_growth_2027: 0.04,
+                        margin_improvement: 0.01,
+                        generate_text: true,
+                        generate_pdf: true,
+                        enable_sensitivity_analysis: false,
+                        enable_catalyst_analysis: false,
+                        enable_enhanced_news: false,
+                        enable_enhanced_charts: false,
+                        enable_valuation_analysis: false
+                    },
+                    tasks: [],
+                    pollInterval: null
+                };
+            },
+            computed: {
+                isValid() { return Boolean(this.form.ticker && this.form.company_name); },
+                userInitial() { return this.userName ? this.userName.charAt(0).toUpperCase() : 'A'; },
+                isGithubUser() { return this.userProvider === 'github' || this.userEmail.startsWith('github:'); },
+                activeTasks() { return this.tasks.filter(t => t.status === 'running' || t.status === 'pending'); },
+                completedTasks() { return this.tasks.filter(t => t.status === 'completed' || t.status === 'failed').slice().reverse(); },
+                pageTitle() {
+                    if (this.activeTab === 'health') return 'Business Financial Health Dashboard';
+                    if (this.activeTab === 'research') return 'Equity Research Pipeline';
+                    return 'Reports Archive';
+                },
+                pageSubtitle() {
+                    if (this.activeTab === 'health') return 'Deterministic financial statement validation, ratios, revenue & expense analytics, and verified insights.';
+                    if (this.activeTab === 'research') return 'Multi-agent financial data retrieval, valuation modeling, and automated report generation.';
+                    return 'Review completed equity research reports and pipeline execution logs.';
+                }
+            },
+            mounted() {
+                document.addEventListener('click', () => { this.showUserMenu = false; });
+                this.pollInterval = setInterval(this.pollTasks, 1500);
+                this.fetchSystemStatus();
+                this.loadSamples();
+                this.loadHistory();
+            },
+            methods: {
+                setTab(tab) {
+                    this.activeTab = tab;
+                    this.mobileMenuOpen = false;
+                    if (tab === 'health' && this.healthResult) {
+                        this.$nextTick(() => this.renderCharts());
+                    }
+                },
+                async fetchSystemStatus() {
+                    try {
+                        const res = await fetch('/api/system/status');
+                        if (res.ok) this.systemStatus = await res.json();
+                    } catch (e) { console.warn('Status check failed:', e); }
+                },
+                async loadSamples() {
+                    try {
+                        const res = await fetch('/api/health/samples');
+                        if (!res.ok) throw new Error('Unable to load sample datasets');
+                        const data = await res.json();
+                        this.sampleDatasets = data.samples || [];
+                        if (this.sampleDatasets.length > 0) {
+                            this.selectedSampleId = this.sampleDatasets[0].id;
+                            await this.loadSelectedSample();
+                        }
+                    } catch (e) {
+                        this.healthError = e.message;
+                    }
+                },
+                async loadSelectedSample() {
+                    const ds = this.sampleDatasets.find(s => s.id === this.selectedSampleId);
+                    if (!ds) return;
+                    this.activeCustomPayload = null;
+                    await this.runHealthAnalysis({
+                        company_name: ds.company_name,
+                        currency: ds.currency,
+                        industry: ds.industry,
+                        is_sample: true,
+                        use_ai: this.useAiSummary,
+                        periods: ds.periods
+                    });
+                },
+                async refreshHealthAnalysis() {
+                    if (this.activeCustomPayload) {
+                        await this.runHealthAnalysis({ ...this.activeCustomPayload, use_ai: this.useAiSummary });
+                    } else {
+                        await this.loadSelectedSample();
+                    }
+                },
+                async runHealthAnalysis(payload) {
+                    this.healthLoading = true;
+                    this.healthError = '';
+                    try {
+                        const res = await fetch('/api/health/analyze', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.detail || 'Financial analysis failed');
+                        this.healthResult = data;
+                        this.$nextTick(() => this.renderCharts());
+                    } catch (e) {
+                        this.healthError = e.message;
+                    } finally {
+                        this.healthLoading = false;
+                    }
+                },
+                openCustomDataModal() {
+                    const ds = this.sampleDatasets.find(s => s.id === this.selectedSampleId);
+                    const template = this.activeCustomPayload || (ds ? {
+                        company_name: ds.company_name,
+                        currency: ds.currency,
+                        industry: ds.industry,
+                        is_sample: false,
+                        periods: ds.periods
+                    } : {});
+                    this.customJsonText = JSON.stringify(template, null, 2);
+                    this.customDataError = '';
+                    this.showCustomDataModal = true;
+                },
+                async runCustomJsonAnalysis() {
+                    this.customDataError = '';
+                    let parsed;
+                    try {
+                        parsed = JSON.parse(this.customJsonText);
+                    } catch (e) {
+                        this.customDataError = 'Invalid JSON syntax: ' + e.message;
+                        return;
+                    }
+                    this.activeCustomPayload = parsed;
+                    this.showCustomDataModal = false;
+                    await this.runHealthAnalysis({ ...parsed, is_sample: false, use_ai: this.useAiSummary });
+                },
+                renderCharts() {
+                    if (!this.healthResult || !window.Chart) return;
+                    const series = this.healthResult.revenue_expense_analysis.series || [];
+                    const labels = series.map(r => r.period);
+                    const scale = 1e6;
+
+                    if (this.revenueChartInstance) this.revenueChartInstance.destroy();
+                    if (this.marginChartInstance) this.marginChartInstance.destroy();
+
+                    if (this.$refs.revenueChart) {
+                        this.revenueChartInstance = new Chart(this.$refs.revenueChart, {
+                            type: 'bar',
+                            data: {
+                                labels,
+                                datasets: [
+                                    { label: 'Revenue (M)', data: series.map(r => +(r.revenue / scale).toFixed(2)), backgroundColor: '#0B1F3A', borderRadius: 4 },
+                                    { label: 'Total Expenses (M)', data: series.map(r => +(r.total_expenses / scale).toFixed(2)), backgroundColor: '#94A3B8', borderRadius: 4 },
+                                    { label: 'Net Income (M)', data: series.map(r => +(r.net_income / scale).toFixed(2)), backgroundColor: '#059669', borderRadius: 4 }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                                scales: {
+                                    x: { grid: { display: false } },
+                                    y: { grid: { color: '#E2E8F0' }, ticks: { font: { size: 11 } } }
+                                }
+                            }
+                        });
+                    }
+
+                    if (this.$refs.marginChart) {
+                        this.marginChartInstance = new Chart(this.$refs.marginChart, {
+                            type: 'line',
+                            data: {
+                                labels,
+                                datasets: [
+                                    { label: 'Gross Margin %', data: series.map(r => r.gross_margin_pct), borderColor: '#0B1F3A', backgroundColor: '#0B1F3A', tension: 0.25, borderWidth: 2 },
+                                    { label: 'Operating Margin %', data: series.map(r => r.operating_margin_pct), borderColor: '#1D4ED8', backgroundColor: '#1D4ED8', tension: 0.25, borderWidth: 2 },
+                                    { label: 'Net Margin %', data: series.map(r => r.net_margin_pct), borderColor: '#059669', backgroundColor: '#059669', tension: 0.25, borderWidth: 2 }
+                                ]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } } },
+                                scales: {
+                                    x: { grid: { display: false } },
+                                    y: { grid: { color: '#E2E8F0' }, ticks: { callback: v => v + '%', font: { size: 11 } } }
+                                }
+                            }
+                        });
+                    }
+                },
+                formatCurrency(val, currency = 'USD') {
+                    if (val === null || val === undefined || isNaN(val)) return '—';
+                    const symbols = { USD: '$', INR: '₹', EUR: '€', GBP: '£' };
+                    const sym = symbols[(currency || 'USD').toUpperCase()] || (currency + ' ');
+                    const sign = val < 0 ? '-' : '';
+                    const abs = Math.abs(val);
+                    if (abs >= 1e9) return `${sign}${sym}${(abs / 1e9).toFixed(2)}B`;
+                    if (abs >= 1e6) return `${sign}${sym}${(abs / 1e6).toFixed(2)}M`;
+                    if (abs >= 1e3) return `${sign}${sym}${(abs / 1e3).toFixed(1)}K`;
+                    return `${sign}${sym}${abs.toFixed(0)}`;
+                },
+                formatPct(val) { return (val === null || val === undefined) ? '—' : val.toFixed(1) + '%'; },
+                formatSignedPct(val) { return (val === null || val === undefined) ? '—' : (val >= 0 ? '+' : '') + val.toFixed(1) + '%'; },
+                formatMultiple(val) { return (val === null || val === undefined) ? '—' : val.toFixed(2) + 'x'; },
+                growthClass(val) {
+                    if (val === null || val === undefined) return 'text-slate-500';
+                    return val >= 0 ? 'text-emerald-700' : 'text-red-700';
+                },
+                insightBadgeClass(severity) {
+                    if (severity === 'positive') return 'fis-badge-positive';
+                    if (severity === 'negative') return 'fis-badge-negative';
+                    if (severity === 'warning') return 'fis-badge-warning';
+                    return 'fis-badge-neutral';
+                },
+                // Existing Equity Research Methods
+                async loadHistory() {
+                    try {
+                        const resp = await fetch('/api/history');
+                        if (!resp.ok) return;
+                        const history = await resp.json();
+                        const existingIds = new Set(this.tasks.map(t => t.id));
+                        for (const h of history) {
+                            if (existingIds.has(h.task_id)) continue;
+                            this.tasks.push({
+                                id: h.task_id,
+                                ticker: h.ticker,
+                                company_name: h.company_name,
+                                status: h.status,
+                                logs: [`Report generated: ${h.company_name} (${h.ticker})`],
+                                result: (h.html.length || h.pdf.length) ? {
+                                    report_dir: `/output/${h.ticker}/report`,
+                                    ticker: h.ticker,
+                                    html: h.html,
+                                    pdf: h.pdf
+                                } : null,
+                                showLogs: false
+                            });
+                        }
+                    } catch (e) { console.warn('Failed to load history:', e); }
+                },
+                async deleteTask(task) {
+                    if (!confirm(`Delete report for ${task.ticker}?`)) return;
+                    try {
+                        const resp = await fetch(`/api/history/${task.id}`, { method: 'DELETE' });
+                        if (resp.ok) this.tasks = this.tasks.filter(t => t.id !== task.id);
+                    } catch (e) { console.error('Failed to delete task:', e); }
+                },
+                async viewTaskLog(task) {
+                    if (task.showLogs) { task.showLogs = false; return; }
+                    if (task.id && !task.id.startsWith('pending_')) {
+                        try {
+                            const response = await fetch(`/api/logs/${task.id}`);
+                            if (response.ok) {
+                                const data = await response.json();
+                                if (data.logs && data.logs.length > 0) task.logs = data.logs;
+                            }
+                        } catch (e) { console.error('Failed to fetch logs:', e); }
+                    }
+                    task.showLogs = true;
+                },
+                async startAnalysis() {
+                    if (!this.isValid) return;
+                    const newTask = {
+                        id: 'pending_' + Date.now(),
+                        ticker: this.form.ticker,
+                        company: this.form.company_name,
+                        status: 'pending',
+                        progress: 5,
+                        stage: 'Initializing...',
+                        logs: ['Requesting analysis start...'],
+                        showLogs: false
+                    };
+                    this.tasks.unshift(newTask);
+                    const peers = this.form.peers_str.split(' ').map(s => s.trim()).filter(Boolean);
+                    const payload = { ...this.form, peers };
+                    this.form.ticker = '';
+                    this.form.company_name = '';
+                    this.form.peers_str = '';
+                    try {
+                        const response = await fetch('/api/run', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error('Failed to start analysis');
+                        const data = await response.json();
+                        newTask.id = data.task_id;
+                        newTask.status = 'running';
+                        newTask.logs.push('Task started. ID: ' + data.task_id);
+                    } catch (e) {
+                        newTask.status = 'failed';
+                        newTask.stage = 'Submission Failed';
+                        newTask.logs.push(`Error: ${e.message}`);
+                    }
+                },
+                async pollTasks() {
+                    for (const task of this.activeTasks) {
+                        if (task.id.startsWith('pending_')) continue;
+                        try {
+                            const response = await fetch(`/api/status/${task.id}`);
+                            const data = await response.json();
+                            if (data.logs && data.logs.length > 0) task.logs = data.logs;
+                            if (data.status === 'completed' || data.status === 'failed') {
+                                task.status = data.status;
+                                task.progress = data.status === 'completed' ? 100 : task.progress;
+                                task.stage = data.status === 'completed' ? 'Analysis Completed' : 'Analysis Failed';
+                                if (data.status === 'completed') this.fetchTaskReports(task);
+                            } else {
+                                this.updateTaskProgress(task);
+                            }
+                        } catch (e) { console.error(`Polling error for ${task.id}`, e); }
+                    }
+                },
+                updateTaskProgress(task) {
+                    const allLogs = task.logs.join(' ');
+                    if (allLogs.includes('Pipeline completed successfully')) { task.progress = 100; task.stage = 'Completed'; }
+                    else if (allLogs.includes('Generating PDF report') || allLogs.includes('create_equity_report.py')) { task.progress = 75; task.stage = 'Report Compilation...'; }
+                    else if (allLogs.includes('AI') || allLogs.includes('text')) { task.progress = 50; task.stage = 'AI Synthesis...'; }
+                    else if (allLogs.includes('generate_financial_analysis.py') || allLogs.includes('financial')) { task.progress = 35; task.stage = 'Financial Analysis...'; }
+                    else { task.progress = 15; task.stage = 'Data Acquisition...'; }
+                },
+                async fetchTaskReports(task) {
+                    try {
+                        const response = await fetch(`/api/reports/${task.ticker}`);
+                        const data = await response.json();
+                        const allPdfs = data.reports.filter(r => r.endsWith('.pdf'));
+                        const profPdfs = allPdfs.filter(r => r.includes('Professional_Equity_Report') || r.includes('Professional'));
+                        const allHtmls = data.reports.filter(r => r.endsWith('.html'));
+                        const profHtmls = allHtmls.filter(r => r.includes('Professional_Equity_Report'));
+                        task.result = {
+                            html: profHtmls.length ? profHtmls : allHtmls,
+                            pdf: profPdfs.length ? profPdfs : allPdfs
+                        };
+                    } catch (e) { console.error('Error fetching reports', e); }
+                },
+                async logout() {
+                    try { await fetch('/api/auth/logout', { method: 'POST' }); }
+                    finally { window.location.href = '/login'; }
+                },
+                async changePassword() {
+                    this.passwordError = '';
+                    this.passwordSuccess = '';
+                    if (this.passwordForm.newPassword !== this.passwordForm.confirmPassword) {
+                        this.passwordError = 'New passwords do not match';
+                        return;
+                    }
+                    this.passwordLoading = true;
+                    try {
+                        const response = await fetch('/api/auth/change-password', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                currentPassword: this.passwordForm.currentPassword,
+                                newPassword: this.passwordForm.newPassword
+                            })
+                        });
+                        const data = await response.json();
+                        if (!response.ok) throw new Error(data.detail || 'Failed to change password');
+                        this.passwordSuccess = 'Password changed successfully';
+                        setTimeout(() => this.closePasswordModal(), 1500);
+                    } catch (e) {
+                        this.passwordError = e.message;
+                    } finally {
+                        this.passwordLoading = false;
+                    }
+                },
+                closePasswordModal() {
+                    this.showChangePassword = false;
+                    this.passwordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
+                    this.passwordError = '';
+                    this.passwordSuccess = '';
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+{% endraw %}
+</html>

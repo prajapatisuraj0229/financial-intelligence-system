@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In — Financial Intelligence System</title>
+    <meta name="description" content="Enterprise AI platform for financial research, business analytics, statement validation, and automated reporting.">
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex">
+    <div id="app" class="w-full min-h-screen flex flex-col lg:flex-row">
+        <!-- Left Institutional Brand Panel -->
+        <div class="hidden lg:flex lg:w-[54%] bg-[#0B1F3A] text-white flex-col justify-between p-12 border-r border-slate-800">
+            <div class="flex items-center gap-3">
+                <img src="/static/logo.svg" alt="Financial Intelligence System" class="w-10 h-10">
+                <div>
+                    <div class="text-lg font-semibold tracking-tight leading-tight">Financial Intelligence System</div>
+                    <div class="text-xs text-slate-400">Enterprise Financial Analytics &amp; Research</div>
+                </div>
+            </div>
+
+            <div class="max-w-lg space-y-8">
+                <div class="space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-blue-200 text-xs font-medium">
+                        Deterministic Computation · Audit-Grounded Insights
+                    </div>
+                    <h1 class="text-4xl font-semibold tracking-tight leading-tight text-white">
+                        Institutional financial analysis built for accuracy and clarity.
+                    </h1>
+                    <p class="text-slate-300 text-base leading-relaxed">
+                        Combine Python-verified financial statement analysis, automated accounting validation, multi-agent equity research, and executive reporting in a single workspace.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <div class="bg-white/5 border border-white/10 rounded-lg p-4">
+                        <div class="text-sm font-semibold text-white mb-1">Financial Health Engine</div>
+                        <div class="text-xs text-slate-300 leading-relaxed">Liquidity, profitability, leverage, efficiency, and cash flow ratios with weighted scoring.</div>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-lg p-4">
+                        <div class="text-sm font-semibold text-white mb-1">Statement Validation</div>
+                        <div class="text-xs text-slate-300 leading-relaxed">Automated accounting identity checks, anomaly detection, and data quality scoring.</div>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-lg p-4">
+                        <div class="text-sm font-semibold text-white mb-1">Multi-Agent Equity Research</div>
+                        <div class="text-xs text-slate-300 leading-relaxed">Coordinated research agents producing thesis, valuation, risk, and peer comparisons.</div>
+                    </div>
+                    <div class="bg-white/5 border border-white/10 rounded-lg p-4">
+                        <div class="text-sm font-semibold text-white mb-1">Automated Reporting</div>
+                        <div class="text-xs text-slate-300 leading-relaxed">Generate structured HTML and PDF research reports with clear data attribution.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-xs text-slate-400 flex items-center justify-between pt-8 border-t border-white/10">
+                <span>Maintained by Suraj Prajapati</span>
+                <span>Built on FinRobot (Apache 2.0)</span>
+            </div>
+        </div>
+
+        <!-- Right Authentication Panel -->
+        <div class="flex-1 flex flex-col justify-center items-center p-6 sm:p-12 bg-slate-50">
+            <div class="lg:hidden flex items-center gap-3 mb-8">
+                <img src="/static/logo.svg" alt="Financial Intelligence System" class="w-9 h-9">
+                <div>
+                    <div class="text-base font-semibold text-[#0B1F3A]">Financial Intelligence System</div>
+                    <div class="text-xs text-slate-500">Enterprise Financial Analytics</div>
+                </div>
+            </div>
+
+            <div class="w-full max-w-md fis-card p-8 sm:p-10">
+                <!-- Sign In -->
+                <div v-if="!isRegister">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-semibold text-slate-900 tracking-tight">Sign in</h2>
+                        <p class="text-sm text-slate-500 mt-1">Access your financial intelligence workspace.</p>
+                    </div>
+
+                    <div v-if="error" class="mb-4 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 9.586 8.707 8.293z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>{{ error }}</span>
+                    </div>
+
+                    <form @submit.prevent="handleLogin" class="space-y-4">
+                        <div>
+                            <label for="login-email" class="block text-xs font-medium text-slate-700 mb-1.5">Email Address</label>
+                            <input id="login-email" type="email" autocomplete="email" required v-model="email"
+                                class="fis-input w-full px-3.5 py-2.5 text-sm" placeholder="name@company.com">
+                        </div>
+                        <div>
+                            <label for="login-password" class="block text-xs font-medium text-slate-700 mb-1.5">Password</label>
+                            <input id="login-password" type="password" autocomplete="current-password" required v-model="password"
+                                class="fis-input w-full px-3.5 py-2.5 text-sm" placeholder="Enter your password">
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                                <input type="checkbox" v-model="remember" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                                <span>Keep me signed in for 30 days</span>
+                            </label>
+                        </div>
+                        <button type="submit" :disabled="loading" class="fis-btn-primary w-full py-2.5 text-sm mt-2">
+                            <span v-if="loading">Signing in...</span>
+                            <span v-else>Sign in</span>
+                        </button>
+                    </form>
+
+                    <p class="text-center text-sm text-slate-600 mt-6">
+                        Need an account?
+                        <a href="#" @click.prevent="isRegister = true" class="font-medium text-blue-700 hover:text-blue-800 ml-1">Create account</a>
+                    </p>
+                </div>
+
+                <!-- Register -->
+                <div v-else>
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-semibold text-slate-900 tracking-tight">Create account</h2>
+                        <p class="text-sm text-slate-500 mt-1">Get started with Financial Intelligence System.</p>
+                    </div>
+
+                    <div v-if="error" class="mb-4 px-3.5 py-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+                        <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 9.586 8.707 8.293z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>{{ error }}</span>
+                    </div>
+
+                    <form @submit.prevent="handleRegister" class="space-y-4">
+                        <div>
+                            <label for="reg-name" class="block text-xs font-medium text-slate-700 mb-1.5">Full Name</label>
+                            <input id="reg-name" type="text" required v-model="regName"
+                                class="fis-input w-full px-3.5 py-2.5 text-sm" placeholder="Your full name">
+                        </div>
+                        <div>
+                            <label for="reg-email" class="block text-xs font-medium text-slate-700 mb-1.5">Email Address</label>
+                            <input id="reg-email" type="email" autocomplete="email" required v-model="regEmail"
+                                class="fis-input w-full px-3.5 py-2.5 text-sm" placeholder="name@company.com">
+                        </div>
+                        <div>
+                            <label for="reg-password" class="block text-xs font-medium text-slate-700 mb-1.5">Password</label>
+                            <input id="reg-password" type="password" required minlength="6" v-model="regPassword"
+                                class="fis-input w-full px-3.5 py-2.5 text-sm" placeholder="Minimum 6 characters">
+                        </div>
+                        <button type="submit" :disabled="loading" class="fis-btn-primary w-full py-2.5 text-sm mt-2">
+                            <span v-if="loading">Creating account...</span>
+                            <span v-else>Create account</span>
+                        </button>
+                    </form>
+
+                    <p class="text-center text-sm text-slate-600 mt-6">
+                        Already have an account?
+                        <a href="#" @click.prevent="isRegister = false" class="font-medium text-blue-700 hover:text-blue-800 ml-1">Sign in</a>
+                    </p>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-400 mt-6 text-center max-w-sm">
+                Analytical outputs are informational and do not constitute investment or financial advice.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() {
+                return {
+                    isRegister: false,
+                    loading: false,
+                    error: '',
+                    email: '',
+                    password: '',
+                    remember: false,
+                    regName: '',
+                    regEmail: '',
+                    regPassword: ''
+                };
+            },
+            watch: {
+                isRegister() { this.error = ''; }
+            },
+            methods: {
+                async handleLogin() {
+                    this.loading = true;
+                    this.error = '';
+                    try {
+                        const res = await fetch('/api/auth/login', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email: this.email, password: this.password, remember: this.remember })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.detail || 'Invalid email or password');
+                        window.location.href = '/';
+                    } catch (e) {
+                        this.error = e.message;
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                async handleRegister() {
+                    this.loading = true;
+                    this.error = '';
+                    try {
+                        const res = await fetch('/api/auth/register', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ email: this.regEmail, password: this.regPassword, name: this.regName })
+                        });
+                        const data = await res.json();
+                        if (!res.ok) throw new Error(data.detail || 'Registration failed');
+                        window.location.href = '/';
+                    } catch (e) {
+                        this.error = e.message;
+                    } finally {
+                        this.loading = false;
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+/* Financial Intelligence System - Enterprise Design System */
+
+:root {
+    --fis-navy-950: #071426;
+    --fis-navy-900: #0b1f3a;
+    --fis-navy-800: #132d52;
+    --fis-navy-700: #1e3f6e;
+    --fis-blue-600: #1d4ed8;
+    --fis-blue-500: #2563eb;
+    --fis-blue-50: #eff6ff;
+    --fis-slate-900: #0f172a;
+    --fis-slate-700: #334155;
+    --fis-slate-600: #475569;
+    --fis-slate-500: #64748b;
+    --fis-slate-400: #94a3b8;
+    --fis-slate-200: #e2e8f0;
+    --fis-slate-100: #f1f5f9;
+    --fis-slate-50: #f8fafc;
+    --fis-positive: #059669;
+    --fis-negative: #dc2626;
+    --fis-warning: #d97706;
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--fis-slate-50);
+    color: var(--fis-slate-900);
+}
+
+.font-mono,
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.fis-card {
+    background: #ffffff;
+    border: 1px solid var(--fis-slate-200);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.fis-card-hover {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fis-card-hover:hover {
+    border-color: #cbd5e1;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+
+.fis-input {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: var(--fis-slate-900);
+    border-radius: 0.5rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fis-input::placeholder {
+    color: var(--fis-slate-400);
+}
+
+.fis-input:focus {
+    outline: none;
+    border-color: var(--fis-blue-600);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+.fis-btn-primary {
+    background-color: var(--fis-navy-900);
+    color: #ffffff;
+    border: 1px solid var(--fis-navy-900);
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fis-btn-primary:hover:not(:disabled) {
+    background-color: var(--fis-navy-800);
+    border-color: var(--fis-navy-800);
+}
+
+.fis-btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.fis-btn-secondary {
+    background-color: #ffffff;
+    color: var(--fis-slate-700);
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.fis-btn-secondary:hover:not(:disabled) {
+    background-color: var(--fis-slate-50);
+    border-color: #94a3b8;
+}
+
+.fis-sidebar {
+    background-color: var(--fis-navy-900);
+    color: #e2e8f0;
+}
+
+.fis-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #cbd5e1;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.fis-nav-item:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.fis-nav-item.active {
+    background-color: rgba(37, 99, 235, 0.25);
+    color: #ffffff;
+    border: 1px solid rgba(96, 165, 250, 0.35);
+}
+
+.fis-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.18rem 0.55rem;
+    border-radius: 9999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+.fis-badge-positive {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+}
+
+.fis-badge-warning {
+    background-color: #fffbeb;
+    color: #92400e;
+    border: 1px solid #fde68a;
+}
+
+.fis-badge-negative {
+    background-color: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.fis-badge-info {
+    background-color: #eff6ff;
+    color: #1e40af;
+    border: 1px solid #bfdbfe;
+}
+
+.fis-badge-neutral {
+    background-color: #f1f5f9;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.3);
+    border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.5);
+}
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+}
