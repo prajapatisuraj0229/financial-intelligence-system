@@ -1,0 +1,56 @@
+# Credentials & API keys
+.env
+.env.*
+!.env.example
+config.ini
+OAI_CONFIG_LIST
+PERSONAL_KEYS
+config_api_keys
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+venv/
+.venv/
+dist/
+build/
+
+# Node / Frontend
+node_modules/
+npm-debug.log*
+
+# Databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+finrobot_equity/logs/
+finrobot_equity/web_app/data/*.db
+
+# Generated & temporary artifacts
+.app.pid
+tmp/
+filings/
+quant/
+coding/
+projects/
+finrobot_equity/core/output/build/
+*.csv
+
+# Images (allow app static assets and documentation figures)
+*.jpg
+*.png
+!finrobot_equity/web_app/static/*.png
+!figs/*.png
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
