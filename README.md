@@ -137,7 +137,7 @@ financial-intelligence-system/
 1. **Clone the repository**
 
 ```bash
-git clone https://github.com/surajprajapati/financial-intelligence-system.git
+git clone https://github.com/prajapatisuraj0229/financial-intelligence-system.git
 cd financial-intelligence-system
 ```
 

@@ -16,7 +16,7 @@ setup(
     version="1.0.0",
     include_package_data=True,
     author="Suraj Prajapati",
-    url="https://github.com/surajprajapati/financial-intelligence-system",
+    url="https://github.com/prajapatisuraj0229/financial-intelligence-system",
     license="Apache-2.0",
     packages=(
         ["finrobot"]
